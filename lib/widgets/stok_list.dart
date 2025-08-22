@@ -3,12 +3,12 @@ import 'package:intl/intl.dart';
 
 class StokList extends StatelessWidget {
   final List<Map<String, dynamic>> stokBarang;
-  final Function(Map<String, dynamic>) onSelect;
+  final Function(Map<String, dynamic>)? onSelect;
 
   const StokList({
     super.key,
     required this.stokBarang,
-    required this.onSelect,
+    this.onSelect,
   });
 
   String formatRupiah(double value) {
@@ -32,7 +32,7 @@ class StokList extends StatelessWidget {
             ),
             trailing: IconButton(
               icon: const Icon(Icons.add_shopping_cart),
-              onPressed: () => onSelect(item),
+              onPressed: onSelect != null ? () => onSelect!(item) : null,
             ),
           );
         }).toList(),

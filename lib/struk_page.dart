@@ -21,11 +21,18 @@ class _StrukPageState extends State<StrukPage> {
   DateTime _tanggal = DateTime.now();
 
   bool _showStruk = false;
+  bool _isStrukSelesai = false;
   final List<Map<String, dynamic>> _belanjaan = [];
   final List<Map<String, dynamic>> _stokBarang = [
     {'nama': 'Buku', 'harga': 5000.0, 'stok': 50},
     {'nama': 'Pensil', 'harga': 2000.0, 'stok': 100},
     {'nama': 'Penghapus', 'harga': 1000.0, 'stok': 30},
+    {'nama': 'Penggaris', 'harga': 9000.0, 'stok': 30},
+    {'nama': 'Polpen', 'harga': 10000.0, 'stok': 30},
+    {'nama': 'runcing', 'harga': 20000.0, 'stok': 30},
+    {'nama': 'penghapus papan tulis','harga' : 10000.0, 'stok': 40},
+    {'nama': 'boni','harga': 15000.0 ,'stok' : 20},
+    {'nama': 'tokangkat ','harga' : 7000.0 , 'stok' : 30}
   ];
 
   void _pilihTanggal() async {
@@ -39,6 +46,8 @@ class _StrukPageState extends State<StrukPage> {
   }
 
   void _tambahBarang() {
+    if (_isStrukSelesai) return;
+
     String nama = _namaProduk.text.trim();
     double? hargaVal = double.tryParse(_harga.text.replaceAll(RegExp(r'[^0-9]'), ''));
     int? jumlahVal = int.tryParse(_jumlah.text);
@@ -83,14 +92,85 @@ class _StrukPageState extends State<StrukPage> {
     return NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(value);
   }
 
+  InputDecoration _inputStyle(String label) {
+    return InputDecoration(
+      labelText: label,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      focusedBorder: OutlineInputBorder(
+        borderSide: const BorderSide(color: Colors.pinkAccent, width: 2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+    );
+  }
+
+  void _konfirmasiLogout() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Konfirmasi Logout'),
+          content: const Text('Apakah anda yakin ingin keluar?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                widget.onLogout();
+              },
+              child: const Text('Ya'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _resetTransaksi() {
+    setState(() {
+      _namaPembeli.clear();
+      _belanjaan.clear();
+      _isStrukSelesai = false;
+      _showStruk = false;
+      // Reset stok barang (dalam aplikasi nyata, ini tidak dilakukan karena stok sudah berkurang)
+    });
+  }
+
+  void _tampilkanStruk() {
+    if (_belanjaan.isEmpty) return;
+    
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StrukView( // Diperbaiki: strukview -> StrukView
+          belanjaan: _belanjaan,
+          total: _total,
+          formatRupiah: formatRupiah,
+          namaKasir: widget.namaKasir,
+          namaPembeli: _namaPembeli.text,
+          tanggal: _tanggal,
+          onSelesai: () {
+            setState(() {
+              _isStrukSelesai = true;
+            });
+            Navigator.pop(context);
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Struk Belanja'),
+        backgroundColor: Colors.pinkAccent,
         actions: [
           IconButton(
-            onPressed: widget.onLogout,
+            onPressed: _konfirmasiLogout,
             icon: const Icon(Icons.logout),
           ),
         ],
@@ -101,70 +181,123 @@ class _StrukPageState extends State<StrukPage> {
           children: [
             TextField(
               controller: _namaPembeli,
-              decoration: const InputDecoration(
-                labelText: 'Nama Pembeli',
-                border: OutlineInputBorder(),
-              ),
+              decoration: _inputStyle('Nama Pembeli'),
+              enabled: !_isStrukSelesai,
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(Icons.calendar_month),
+                const Icon(Icons.calendar_month, color: Colors.pinkAccent),
                 const SizedBox(width: 8),
                 Text(DateFormat('dd MMMM yyyy').format(_tanggal)),
                 const Spacer(),
+                if (!_isStrukSelesai)
                 TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.pinkAccent,
+                  ),
                   onPressed: _pilihTanggal,
                   child: const Text('Ubah Tanggal'),
                 ),
               ],
             ),
-            const Divider(),
-            TextField(
-              controller: _namaProduk,
-              decoration: const InputDecoration(labelText: 'Nama Produk', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _harga,
-                    decoration: const InputDecoration(labelText: 'Harga', border: OutlineInputBorder()),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: _jumlah,
-                    decoration: const InputDecoration(labelText: 'Jumlah', border: OutlineInputBorder()),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(onPressed: _tambahBarang, child: const Text('Tambah Barang')),
-            const Divider(),
-            StokList(stokBarang: _stokBarang, onSelect: (item) {
-              _namaProduk.text = item['nama'];
-              _harga.text = item['harga'].toString();
-            }),
-            if (_showStruk)
-              StrukView(
-                belanjaan: _belanjaan,
-                total: _total,
-                formatRupiah: formatRupiah,
-                namaKasir: widget.namaKasir,
-                namaPembeli: _namaPembeli.text,
-                tanggal: _tanggal,
+            const Divider(color: Colors.black26),
+            if (!_isStrukSelesai) ...[
+              TextField(
+                controller: _namaProduk,
+                decoration: _inputStyle('Nama Produk'),
               ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _belanjaan.isEmpty ? null : () => setState(() => _showStruk = !_showStruk),
-              child: const Text('Lihat Struk'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _harga,
+                      decoration: _inputStyle('Harga'),
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _jumlah,
+                      decoration: _inputStyle('Jumlah'),
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.pinkAccent,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: _tambahBarang,
+                  child: const Text('Tambah Barang', style: TextStyle(fontSize: 16, color: Colors.white)), // Teks putih
+                ),
+              ),
+              const Divider(color: Colors.black26),
+            ],
+            StokList( // Diperbaiki: stoklist -> StokList
+              stokBarang: _stokBarang,
+              onSelect: _isStrukSelesai ? null : (item) {
+                _namaProduk.text = item['nama'];
+                _harga.text = item['harga'].toString();
+              },
             ),
+            const SizedBox(height: 12),
+            if (_belanjaan.isNotEmpty) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Total:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                  Text(
+                    formatRupiah(_total),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (_belanjaan.isNotEmpty && !_isStrukSelesai)
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.pink,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: _tampilkanStruk,
+                  child: const Text(
+                    'Lihat Struk & Bayar',
+                    style: TextStyle(fontSize: 16, color: Colors.white), // Teks putih
+                  ),
+                ),
+              ),
+            if (_isStrukSelesai)
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: _resetTransaksi,
+                  child: const Text(
+                    'Transaksi Baru',
+                    style: TextStyle(fontSize: 16, color: Colors.white), // Teks putih
+                  ),
+                ),
+              ),
           ],
         ),
       ),
