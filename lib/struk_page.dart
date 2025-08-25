@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:struk_belanja/Model/Model_transkasi.dart';
 import 'widgets/stok_list.dart';
 import 'widgets/struk_view.dart';
 
@@ -7,7 +8,7 @@ class StrukPage extends StatefulWidget {
   final VoidCallback onLogout;
   final String namaKasir;
 
-  const StrukPage({super.key, required this.onLogout, required this.namaKasir});
+  const StrukPage({super.key, required this.onLogout, required this.namaKasir, required Function(Transaksi p1) onTambahTransaksi});
 
   @override
   State<StrukPage> createState() => _StrukPageState();
